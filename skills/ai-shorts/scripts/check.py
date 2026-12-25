@@ -41,7 +41,7 @@ def flashes(x, fps):
 def jumps(d):
     sm = np.array([np.median(d[max(0, i - 4):i + 5]) for i in range(len(d))]); return (d > 6 * sm + .8) & (d > 1.5)
 
-def picture(x, fps, dur, steps=0):
+def picture(x, fps, dur, steps=0, cuts=()):
     L = luma(x); sd = L.reshape(len(L), -1).std(1); m = L.reshape(len(L), -1).mean(1); empty = np.where(sd < .008)[0]
     if len(empty) and empty[0] == 0: say('FAIL', 'the first frame is empty. It is the thumbnail: start on a picture.')
     elif len(empty): say('LOOK', f'frames of one flat colour at {when(empty, fps)} s')
@@ -50,13 +50,14 @@ def picture(x, fps, dur, steps=0):
     on = np.floor(f / fps * steps + 1e-6) != np.floor((f - 1) / fps * steps + 1e-6) if steps else np.ones(len(d), bool)      # frames where a step may change
     for g in (on, ~on):
         if g.any(): bad[g] = jumps(d[g])
-    jump = np.where(bad)[0] + 1
+    jump = np.where(bad)[0] + 1; flow = np.where(bad, 0, d)                   # movement without the cuts
+    if len(jump) and cuts: jump = np.array([j for j in jump if min(abs(j / fps - c) for c in cuts) > 1.6 / fps], int)
     say('LOOK' if len(jump) else 'PASS', f'sudden changes at {when(jump, fps, 0)} s: planned cuts or glitches?' + ('' if steps else ' (stop motion: say --steps 12)') if len(jump) else 'no sudden one-frame changes')
     F = np.abs(np.diff(x, axis=0)).reshape(len(x) - 1, -1).max(1) * 255; still = F < .9; run = best = at = 0
     for i, v in enumerate(still):
         run = run + 1 if v else 0
         if run > best: best, at = run, i - run + 1
-    dup = [i + 1 for i in range(3, len(d) - 3) if d[i] < .12 * max(d[i - 3:i + 4]) and max(d[i - 3:i]) > .3 and max(d[i + 1:i + 4]) > .3]
+    dup = [i + 1 for i in range(3, len(d) - 3) if d[i] < .12 * max(flow[i - 3:i + 4]) and max(flow[i - 3:i]) > .3 and max(flow[i + 1:i + 4]) > .3]
     if steps: say('PASS', f'judged as {steps:g} steps a second, repeated frames are meant')
     elif len(dup) > max(2, .02 * len(d)): say('LOOK', f'{len(dup)} frames repeat while things move (at {when(dup, fps)} s). Fine for stop motion (say --steps 12), otherwise it stutters.')
     else: say('PASS', 'no stutter')
@@ -110,8 +111,8 @@ def compare(me, other):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument('film'); p.add_argument('--against', nargs='+', default=[]); p.add_argument('--remember', action='store_true'); p.add_argument('--steps', type=float, default=0, help='the scene moves on this many steps a second'); a = p.parse_args()
-    w, h, fps, dur, au = info(a.film); print(f'{a.film}: {w}x{h}, {fps:g} fps, {dur:.2f} s'); x = small(a.film); d = picture(x, fps, dur, a.steps); grain(a.film, w, h, fps, dur)
+    p.add_argument('film'); p.add_argument('--against', nargs='+', default=[]); p.add_argument('--remember', action='store_true'); p.add_argument('--cuts', default='', help='planned cuts in seconds, 2.9,4.07: they are not reported'); p.add_argument('--steps', type=float, default=0, help='the scene moves on this many steps a second'); a = p.parse_args()
+    w, h, fps, dur, au = info(a.film); print(f'{a.film}: {w}x{h}, {fps:g} fps, {dur:.2f} s'); x = small(a.film); d = picture(x, fps, dur, a.steps, [float(c) for c in a.cuts.split(',') if c]); grain(a.film, w, h, fps, dur)
     sound(a.film, dur) if au else say('LOOK', 'no sound')
     me = fingerprint(a.film, x, d)
     for o in a.against: y = small(o); compare(me, fingerprint(o, y, np.abs(np.diff(y, axis=0)).reshape(len(y) - 1, -1).mean(1) * 255))

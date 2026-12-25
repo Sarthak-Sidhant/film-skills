@@ -1,0 +1,120 @@
+{
+ "duration": 12,
+ "room": {
+  "sound": "wind",
+  "db": -40
+ },
+ "cues": [
+  {
+   "t": 0,
+   "sound": "engine",
+   "db": -19,
+   "secs": 1.75,
+   "fade": 0.4,
+   "rate": 1.35,
+   "in": 0.3
+  },
+  {
+   "t": 0.95,
+   "sound": "skid",
+   "db": -15
+  },
+  {
+   "t": 1.6,
+   "sound": "engine",
+   "db": -27,
+   "secs": 6.6,
+   "fade": 0.3,
+   "in": 0.3
+  },
+  {
+   "t": 2.35,
+   "sound": "horn",
+   "db": -13
+  },
+  {
+   "t": 2.75,
+   "sound": "horn",
+   "db": -13
+  },
+  {
+   "t": 4.2,
+   "sound": "horn",
+   "db": -13
+  },
+  {
+   "t": 4.5,
+   "sound": "horn",
+   "db": -13
+  },
+  {
+   "t": 4.75,
+   "sound": "horn",
+   "db": -13
+  },
+  {
+   "t": 5.3,
+   "sound": "bleat",
+   "db": -10
+  },
+  {
+   "t": 5.98,
+   "sound": "clop",
+   "db": -17
+  },
+  {
+   "t": 6.0,
+   "sound": "bell",
+   "db": -22
+  },
+  {
+   "t": 6.266,
+   "sound": "clop",
+   "db": -17
+  },
+  {
+   "t": 6.551,
+   "sound": "clop",
+   "db": -17
+  },
+  {
+   "t": 6.57,
+   "sound": "bell",
+   "db": -22
+  },
+  {
+   "t": 6.837,
+   "sound": "clop",
+   "db": -17
+  },
+  {
+   "t": 7.15,
+   "sound": "whoosh",
+   "db": -18
+  },
+  {
+   "t": 7.57,
+   "sound": "thud",
+   "db": -10
+  },
+  {
+   "t": 7.6,
+   "sound": "bell",
+   "db": -18
+  },
+  {
+   "t": 8.12,
+   "sound": "engine",
+   "db": -14,
+   "secs": 3.88,
+   "fade": 2.4,
+   "rate": 1.45,
+   "in": 0.15
+  },
+  {
+   "t": 10.75,
+   "sound": "bleat",
+   "db": -17
+  }
+ ]
+}

@@ -3,7 +3,7 @@
 set -eu
 here="$(cd "$(dirname "$0")" && pwd)"; to="${SKILLS_DIR:-$HOME/.claude/skills}"; replace=no; want=()
 for a in "$@"; do if [ "$a" = --replace ]; then replace=yes; else want+=("$a"); fi; done
-[ ${#want[@]} -gt 0 ] || want=(motion-studio promo-film ai-shorts voiceover)
+[ ${#want[@]} -gt 0 ] || want=(motion-studio promo-film reels-3d ai-shorts voiceover)
 mkdir -p "$to"
 for s in "${want[@]}"; do
   if [ ! -f "$here/skills/$s/SKILL.md" ]; then echo "no skill called $s"; exit 1; fi

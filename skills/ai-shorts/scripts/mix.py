@@ -7,9 +7,10 @@ cues.json:
 { "duration": 24.0,
   "voice": "vo/voice.wav",                    all of these are optional
   "music": {"file": "music.mp3", "start": 0, "db": 0},
-  "room":  {"sound": "room"},                 a file, or a bed made by sfx.py: room, wind, rain, hum
+  "room":  {"sound": "room"},                 a file, or any bed made by sfx.py (sfx.py --list)
   "cues": [ {"t": 1.20, "sound": "paper", "db": -14, "pan": -0.3},
-            {"t": 4.05, "file": "sfx/bell.wav", "db": -10, "align": "peak", "secs": 1.2} ] }
+            {"t": 4.05, "file": "sfx/bell.wav", "db": -10, "align": "peak", "secs": 1.2},
+            {"t": 2, "sound": "engine", "db": -22, "secs": 4, "in": 0.5, "fade": 1, "rate": 1.3} ] }
 
 t is the frame where something is seen. "align": "start" (default) puts the start of the sound there, "peak" its loudest
 moment (whooshes, rises). A sound used more than once gets a new take or a small change in pitch and level each time.
@@ -41,7 +42,7 @@ def main():
         if rate != 1: j = np.arange(0, len(x) - 1, rate); x = np.stack([np.interp(j, np.arange(len(x)), x[:, q]) for q in (0, 1)], 1)
         m = np.abs(x).max(1); x = x[max(0, np.argmax(m > m.max() * .08) - 96):] / m.max()
         if c.get('secs'): x = x[:int(c['secs'] * SR)]
-        x = edges(x, .002, c.get('fade', .04)); at = c['t'] - (np.argmax(rms(x, .015)) / SR if c.get('align') == 'peak' else 0); o = max(0, round(at * SR))
+        x = edges(x, c.get('in', .002), c.get('fade', .04)); at = c['t'] - (np.argmax(rms(x, .015)) / SR if c.get('align') == 'peak' else 0); o = max(0, round(at * SR))
         if o >= N: late.append(f'{k} at {c["t"]}'); continue
         pan = c.get('pan', 0); e = min(N, o + len(x)); S[o:e] += x[:e - o] * dB(g) * np.array([1 - max(0, pan) * .6, 1 + min(0, pan) * .6])
     if C.get('room'):

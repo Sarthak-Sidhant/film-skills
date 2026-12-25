@@ -1,0 +1,106 @@
+<!doctype html><meta charset="utf-8"><title>Why a cooker whistles</title>
+<style>html,body{margin:0;background:#111;overflow:hidden}#stage{position:absolute;left:0;top:0;width:1080px;height:1920px;transform-origin:0 0}#stage canvas{position:absolute;left:0;top:0;width:1080px;height:1920px}</style>
+<div id="stage"><canvas id="world"></canvas><canvas id="words"></canvas></div>
+<script type="module">
+import * as K from '../../skills/reels-3d/assets/kit.js';
+import * as P from '../../skills/reels-3d/assets/world.js';
+const { THREE, paint, mesh, block, turned, profile, rope, crowd, puffs, screen } = P, { span, inOut, out, lerp, hash, clamp, TAU } = K;
+const W = 1080, H = 1920, FPS = 30, DPR = devicePixelRatio || 1;                          // 1 unit = 10 cm
+const words = await (await fetch('vo/words.json')).json(), script = await (await fetch('script.txt')).text(), B = K.beats(words), D = Math.ceil((B.last + 3.6) * FPS) / FPS;
+
+// ---------------------------------------------------------------- what is true. Pressure is told by the story, everything else follows from it.
+const LIFT = B.at('lift') - .05, FALL = B.at('falls') - .02, AT120 = B.at('120'), HOOK = [-.6, 1.45];
+const bar = K.track([[0, .97], [HOOK[1], .82], [B.at('The') - .2, .82], [B.at('The') - .19, .03], [B.at('water') - .1, .42], [AT120, .985], [LIFT, 1.0], [FALL, .8], [B.last + .6, .84], [D - .6, 1.0], [D, .97]]);
+const boils = (p) => { const l = Math.log10((1.013 + p) * 750.06); return 1810.94 / (8.14019 - l) - 244.485; };      // boiling point of water in °C at p bar above air pressure (Antoine)
+const openings = [HOOK, [LIFT, FALL], [D - .6, D + 9]], isOpen = (t) => openings.some(([a, b]) => t >= a && t < b);
+const lift = (t) => { let y = 0; for (const [a, b] of openings) { if (t < a) continue; const up = K.spring(t - a, 5, .45), fl = t < b ? 0 : (t - b); y += t < b ? .17 * up + .025 * K.noise1(t * 17, 3) * up : Math.max(0, .17 - 9 * fl * fl) + (fl > .137 ? .03 * Math.abs(K.ring(fl - .137, 4.5, 11) - (fl < .137 ? 1 : 0)) * (fl < .6) : 0); } return y; };
+
+const world = document.getElementById('world'), S = P.stage(world, { W, H, DPR, look: { ...P.LOOKS.gouache, ink: .32, cool: '#6b6a86', warm: '#fff0d2', stroke: .34 }, sky: '#23333a',
+  key: { from: [-5, 8.5, 6.5], to: [0, 1, 0], color: '#ffe4bf', power: 3.2, reach: 5, blur: 6 }, fill: { up: '#8fb0c8', down: '#7a4a36', power: 1.15 } });
+const O = P.overlay(document.getElementById('words'), { W, H, DPR, accent: '#ffc53a', back: '#231612' }), list = P.phrases(script, words); let R = { k: 0, kw: 0, puff: 1 };
+
+const metal = (o = {}) => ({ color: '#aab4c0', rough: .42, scale: 1.4, stroke: .22, relief: .2, code: `float an = atan(op.x, op.z); float st = smoothstep(.34, .0, abs(an + .62)) + .55*smoothstep(.16, .0, abs(an + 1.25)) + .4*smoothstep(.2, .0, abs(an - .95)); base *= .66 + .62*st*(.8 + .4*brush(vec3(an*2., op.y*9., 0.), vec3(1.,0.,0.))) - .10*smoothstep(.75, .55, brush(vec3(an, op.y*14., 2.), vec3(1.,0.,0.)));`, ...o });
+
+function build() {
+  const black = paint({ color: '#2b2629', rough: .55, grain: [1, 0, 0], stroke: .5 }), brass = paint({ color: '#c08a3a', rough: .4 });
+  // room
+  const uu = { uTile: { value: .62 } };
+  S.add(mesh(block(16, 12, .3, .05), paint({ color: '#6f9a90', second: '#7fa79a', patch: .5, scale: .8, grain: [1, .4, 0], stroke: .42 }), { at: [0, 6.2, -2.6] }));
+  S.add(mesh(block(16, 2.5, .16, .03), paint({ color: '#efe0c0', scale: 1, stroke: .2, uniforms: uu, code: `vec2 c = op.xy/uTile, id = floor(c), f = abs(fract(c) - .5); float r = h31(vec3(id, 2.)); base *= .88 + .22*r; base = mix(base, vec3(.72,.30,.17), step(.84, r)*.85); float gr = smoothstep(.455, .475, max(f.x, f.y)); base = mix(base, vec3(.42,.36,.30), gr); gloss = mix(.45, .95, gr);` }), { at: [0, 1.25, -2.45] }));
+  S.add(mesh(block(16, .5, 6, .08), paint({ color: '#6d3a33', second: '#7e4a3e', patch: .6, scale: 1.3, grain: [1, 0, .2], rough: .5, code: 'base *= .85 + .45*step(.80, vn(op*34.)); gloss -= .12*gBr;' }), { at: [0, -.25, .3] }));
+  // stove
+  S.add(mesh(block(4.4, .34, 3.0, .12), paint({ color: '#30343c', rough: .35, grain: [1, 0, 0] }), { at: [0, .17, 0] })); S.add(mesh(new THREE.CylinderGeometry(.62, .72, .14, 48), brass, { at: [0, .40, 0] }));
+  for (let i = 0; i < 4; i++) { const a = i * TAU / 4 + .5; S.add(mesh(block(.95, .12, .10, .04), black, { at: [Math.cos(a) * .88, .60, -Math.sin(a) * .88], turn: [0, a, 0] })); S.add(mesh(block(.10, .32, .10, .04), black, { at: [Math.cos(a) * 1.3, .46, -Math.sin(a) * 1.3], turn: [0, a, 0] })); }
+  for (const x of [-1.25, 1.25]) { S.add(mesh(new THREE.CylinderGeometry(.22, .24, .16, 32), black, { at: [x, .2, 1.56], turn: [Math.PI / 2, 0, 0] })); S.add(mesh(block(.06, .32, .10, .03), paint({ color: '#d9d2c4' }), { at: [x, .2, 1.67], turn: [0, 0, x > 0 ? 0 : 1.1] })); }
+  const cone = new THREE.LatheGeometry(profile([[.045, 0, 1], [.072, .07], [.055, .18], [.02, .30], [0, .37, 1]], 5).map(p => new THREE.Vector2(...p)), 14);
+  R.flame = crowd(26, cone, new THREE.MeshBasicMaterial({ color: '#3f86ff', transparent: true, opacity: .8, depthWrite: false }), (i, t) => { const a = i / 26 * TAU, f = .75 + .4 * K.noise1(t * 7 + i * 3.1, 4); return { p: [Math.cos(a) * .66, .42, Math.sin(a) * .66], s: [1, f, 1], r: [Math.sin(a) * .55, 0, -Math.cos(a) * .55] }; }, { cast: false }); S.add(R.flame);
+  const gl = new THREE.PointLight('#4d8dff', 1.1, 3, 1.6); gl.position.set(0, .52, .3); S.add(gl); R.glow = gl;
+  // cooker
+  const c = R.cooker = new THREE.Group(); c.position.y = .66; S.add(c);
+  const pot = [...profile([[0, 0, 1], [.9, 0], [1.07, .10], [1.10, .32], [1.10, 1.22, 1], [1.17, 1.25, 1], [1.17, 1.33, 1]], 5), ...profile([[1.02, 1.33, 1], [1.02, .32], [.99, .16], [.86, .09], [0, .09, 1]], 5)];
+  const top = [...profile([[1.24, 1.28, 1], [1.24, 1.40], [1.14, 1.47], [.62, 1.60], [.26, 1.64, 1], [.15, 1.66, 1], [.15, 1.84, 1]], 5), ...profile([[.055, 1.84, 1], [.055, 1.55, 1], [.6, 1.51], [1.06, 1.38], [1.10, 1.34, 1], [1.10, 1.28, 1]], 4)];
+  const cutTo = { inside: '#e2643c', open: 2.25, face: .12 };
+  R.pot = turned(pot, metal(), cutTo); R.lid = turned(top, metal({ color: '#c6cbd0' }), cutTo); R.seal = turned(profile([[1.03, 1.345], [1.09, 1.35], [1.095, 1.40], [1.05, 1.43], [1.02, 1.40]], 4), { color: '#26242a', rough: .9 }, { ...cutTo, inside: '#17161a' });
+  R.water = turned([[0, .095], [.84, .095], [.965, .175], [1.005, .33], [1.005, .74], [0, .74]], { color: '#4f9fb0', rough: .15, stroke: .25, grain: [1, 0, 0] }, { ...cutTo, inside: '#4796ab' }); c.add(R.pot, R.lid, R.seal, R.water);
+  const hd = new THREE.Group(); hd.rotation.y = -.20; hd.add(mesh(block(1.75, .20, .30, .09), black, { at: [2.0, 1.15, 0] }), mesh(block(1.6, .17, .27, .08), black, { at: [1.95, 1.40, 0] }), mesh(block(.3, .5, .12, .04), paint({ color: '#aeb3ba' }), { at: [1.22, 1.24, 0] }), mesh(new THREE.CylinderGeometry(.06, .06, .05, 20), brass, { at: [1.5, 1.50, 0] })); c.add(hd);
+  c.add(mesh(rope([[-1.06, 1.05, .1], [-1.42, 1.13, .1], [-1.5, 1.13, -.15], [-1.42, 1.13, -.4], [-1.02, 1.05, -.4]], .075), black)); c.add(mesh(new THREE.SphereGeometry(.10, 24, 16), paint({ color: '#b5352c', rough: .4 }), { at: [-.42, 1.63, .34], scale: [1, .6, 1] }));
+  // the weight, cut open together with the pot when we look inside
+  const w = R.weight = new THREE.Group(); R.steel = turned([...profile([[.18, 0, 1], [.27, 0, 1], [.29, .06], [.29, .30], [.23, .37], [.13, .40, 1]], 5), [0, .40], [0, .185], [.18, .185]], metal({ color: '#d0d3d6', scale: 5 }), { inside: '#e2643c', open: 2.0, face: .12, seg: 64 });
+  R.knob = mesh(new THREE.LatheGeometry(profile([[0, .40, 1], [.13, .40, 1], [.13, .47], [.21, .52], [.22, .63], [.15, .71], [0, .73]], 6).map(p => new THREE.Vector2(...p)), 48), paint({ color: '#2b2629', rough: .4, scale: 4 })); w.add(R.steel, R.knob); c.add(w);
+  // what is in the pot
+  const F = .12, A = 2.25 / 2; const onCut = (side, r, y, off = .02) => { const a = F + side * A; return [Math.sin(a) * r - side * Math.cos(a) * off, y, Math.cos(a) * r + side * Math.sin(a) * off]; }; const hot = (t) => clamp(bar(t) / .98);
+  R.bubbles = crowd(90, new THREE.SphereGeometry(1, 14, 10), paint({ color: '#cfeaf0', rough: .15, stroke: .05 }), (i, t) => { if (R.k < .05) return null; const sp = .5 + .8 * hash(i, 1), u = (t * sp * (.5 + hot(t)) + hash(i, 2)) % 1; if (hash(i, 6) > .35 + .65 * hot(t)) return null; return { p: onCut(i % 2 ? 1 : -1, .08 + .86 * hash(i, 3) + .02 * Math.sin(t * 5 + i), .13 + .60 * u), s: (.014 + .026 * hash(i, 4)) * (.5 + u) * R.k }; }, { cast: false }); c.add(R.bubbles);
+  R.dal = crowd(70, new THREE.SphereGeometry(1, 14, 10), paint({ color: '#e3a42c', second: '#cf8420', rough: .6, scale: 1, relief: .03 }), (i, t) => { if (R.k < .05) return null; const a = t * (.5 + .6 * hash(i, 1)) * (.4 + hot(t)) + hash(i, 2) * TAU, r = .3 + .4 * hash(i, 3); return { p: onCut(i % 2 ? 1 : -1, .5 + r * .62 * Math.cos(a), .38 + .24 * r / .7 * Math.sin(a) + .02 * hash(i, 9), .034), s: [.050 * R.k, .046 * R.k, .030 * R.k], r: [0, F + (i % 2 ? 1 : -1) * A + Math.PI / 2, a] }; }, { cast: false }); c.add(R.dal);
+  { const T = [0]; for (let i = 1; i <= D * 60; i++) T.push(T[i - 1] + (.35 + 1.5 * hot(i / 60)) / 60); R.run = (t) => { const x = clamp(t * 60, 0, T.length - 1.001), i = Math.floor(x); return lerp(T[i], T[i + 1], x - i); }; }
+  // steam: beads that hit the lid (more of them, and faster, as pressure climbs) and soft puffs
+  const tri = (x) => 1 - Math.abs((x % 2 + 2) % 2 - 1); R.beads = crowd(110, new THREE.SphereGeometry(.034, 16, 12), paint({ color: '#fff4e0', glow: .35, rough: .4, stroke: .05 }), (i, t) => { if (R.k < .05 || hash(i, 1) > .10 + .92 * hot(t)) return null; const v = .35 + .9 * hash(i, 2), run = R.run(t) * v, r = .93 * tri(run + 5 * hash(i, 3)), a = F + (tri(run * .37 + 3 * hash(i, 4)) - .5) * 4.6, y = .78 + (.70 - .22 * r) * tri(run * 1.4 + 2 * hash(i, 5)); return { p: [Math.sin(a) * r, y, Math.cos(a) * r * .9], s: R.k }; }, { cast: false }); c.add(R.beads);
+  // steam through the hole, then out from under the weight
+  R.jet = crowd(46, new THREE.SphereGeometry(.030, 14, 10), paint({ color: '#fff4e0', glow: .4, stroke: .05 }), (i, t) => { if (R.kw < .05) return null; const o = isOpen(t), u = (t * (o ? 2.6 : .9 * hot(t)) + hash(i, 1)) % 1; if (!o) { const y = 1.40 + .42 * Math.sqrt(u); return hash(i, 2) < .55 ? { p: [(hash(i, 3) - .5) * .06, y, .02 + (hash(i, 4) - .5) * .05], s: .8 } : null; }
+    const y = lift(t); if (u < .5) return { p: [(hash(i, 3) - .5) * .06, lerp(1.42, 1.86 + y * .6, u * 2), .02], s: .9 }; const v = (u - .5) * 2, a = hash(i, 5) * TAU; return { p: [Math.sin(a) * lerp(.05, .55, v), 1.87 + y * .6 - .26 * Math.sin(Math.min(1, v * 2.4) * Math.PI) * (v < .42) + .5 * Math.max(0, v - .3), Math.cos(a) * lerp(.05, .55, v)], s: 1 - v * .6 }; }, { cast: false }); c.add(R.jet);
+  R.steam = puffs(70, (i, t) => { const life = 1.25, tt = t + hash(i, 1) * life, n = Math.floor(tt / life), born = n * life - hash(i, 1) * life, u = (t - born) / life; if (!isOpen(born)) return null; const a = hash(i, n, 2) * TAU, q = out(u), up = hash(i, n, 5); return { p: [Math.sin(a) * (.24 + .85 * q) + .5 * u * u, 1.74 + (.15 + 1.5 * up) * q, Math.cos(a) * (.24 + .5 * q)], s: .06 + .34 * q, a: .50 * Math.min(1, u * 12) * (1 - u) ** 1.3 * R.puff, r: a + u * 1.5 }; }, { color: '#fff3e2' }); c.add(R.steam);
+  // arrows: steam pushes up, the weight pushes down
+  const ar = new THREE.Shape([[-.045, 0], [.045, 0], [.045, .30], [.12, .30], [0, .48], [-.12, .30], [-.045, .30]].map(p => new THREE.Vector2(...p))), ag = new THREE.ExtrudeGeometry(ar, { depth: .05, bevelSize: .012, bevelThickness: .012, bevelSegments: 2 });
+  R.up = mesh(ag, paint({ color: '#ffb52e', glow: .25, scale: 3 }), { cast: false }); R.down = mesh(ag, paint({ color: '#7fd0e0', glow: .2, scale: 3 }), { cast: false }); R.down.rotation.z = Math.PI; c.add(R.up, R.down);
+  // thermometer, slate, clock
+  const th = R.th = new THREE.Group(); th.position.set(1.0, .34, 1.62); th.rotation.y = -.12; th.scale.setScalar(.84); th.add(mesh(block(.78, 2.35, .12, .10), paint({ color: '#a8502f', grain: [0, 1, 0], scale: 2, stroke: .5 }), { at: [0, 1.18, 0] }), mesh(block(1.0, .14, .5, .05), black, { at: [0, .07, 0] }));
+  R.dial = screen(.66, 2.15, 420, (g, w, h, T) => { g.fillStyle = '#f7ecd2'; g.beginPath(); g.roundRect(0, 0, w, h, 34); g.fill(); const y = v => h * (.80 - (v - 90) / 40 * .56), x = w * .30; g.fillStyle = '#2b2325'; g.font = '700 58px "Avenir Next", sans-serif'; g.textBaseline = 'middle'; for (let v = 90; v <= 130; v += 5) { const big = v % 10 === 0; g.fillRect(x + 40, y(v) - 3, big ? 52 : 28, 6); if (big) g.fillText(v, x + 108, y(v) + 2); }
+    g.fillStyle = '#d9ccb0'; g.beginPath(); g.roundRect(x - 21, y(133), 42, h * .84 - y(133), 21); g.fill(); g.fillStyle = '#d1342a'; g.beginPath(); g.arc(x, h * .855, 52, 0, 7); g.fill(); g.fillRect(x - 13, y(T), 26, h * .85 - y(T)); g.fillStyle = '#d1342a'; g.font = '800 128px "Avenir Next", sans-serif'; g.textAlign = 'center'; g.fillText(`${Math.round(T)}°`, w / 2 + 12, h * .085); g.textAlign = 'left'; }); R.dial.position.set(0, 1.2, .068); th.add(R.dial); S.add(th);
+  const sl = R.sl = new THREE.Group(); sl.position.set(0, 3.60, -2.36); sl.scale.setScalar(.86); sl.add(mesh(block(2.5, 1.5, .12, .05), paint({ color: '#9a5b30', grain: [1, 0, 0], scale: 2, stroke: .55 })));
+  R.board = screen(2.26, 1.26, 1130, (g, w, h, n, x, bal) => { g.fillStyle = '#2c3a38'; g.fillRect(0, 0, w, h); for (let i = 0; i < 60; i++) { g.fillStyle = `rgba(230,235,225,${.012 + .02 * hash(i, 3)})`; g.beginPath(); g.ellipse(hash(i, 1) * w, hash(i, 2) * h, 160, 34, hash(i, 4), 0, 7); g.fill(); } g.lineCap = 'round'; const ch = '#f3efe2', line = (pts, k, s, c = ch, wd = 15) => K.pen(g, pts, { k, width: wd, color: c, wobble: 5, seed: s, pressure: .6 });
+    for (let i = 0; i < 3; i++) { const X = 150 + i * 105; line([[X, 170], [X + 6, 460]], clamp(n - i), 11 + i, ch, 20); }
+    const C = [790, 315]; if (bal < .02) { line(Array.from({ length: 41 }, (_, i) => [C[0] + 175 * Math.sin(i / 40 * TAU), C[1] - 175 * Math.cos(i / 40 * TAU)]), 1, 5); line([[C[0], C[1]], [C[0] + 4, C[1] - 115]], 1, 6); line([[C[0], C[1]], [C[0] + 80, C[1] + 46]], 1, 7); line([[590, 120], [990, 510]], clamp(x * 2), 8, '#ff6a4d', 26); line([[990, 118], [590, 512]], clamp(x * 2 - 1), 9, '#ff6a4d', 26); }
+    else { const t = .16 * Math.cos(bal * 7) * (1 - bal) , a = [C[0] - 190, C[1] - 90 + 190 * t], b = [C[0] + 190, C[1] - 90 - 190 * t]; line([[C[0], 150], [C[0], 500]], bal * 4, 21); line([[C[0] - 90, 505], [C[0] + 90, 505]], bal * 4, 22); line([a, b], bal * 4 - .6, 23); for (const [q, s] of [[a, 24], [b, 25]]) line([[q[0] - 85, q[1] + 130], [q[0], q[1]], [q[0] + 85, q[1] + 130], [q[0], q[1] + 165], [q[0] - 85, q[1] + 130]], bal * 3 - 1, s, ch, 11); if (bal > .5) { g.fillStyle = '#ffc53a'; g.fillRect(a[0] - 34, a[1] + 66, 68, 62); for (let i = 0; i < 3; i++) line([[b[0] - 40 + i * 40, b[1] + 118], [b[0] - 52 + i * 40, b[1] + 80], [b[0] - 30 + i * 40, b[1] + 45], [b[0] - 42 + i * 40, b[1] + 8]], 1, 30 + i, '#ffc53a', 9); } } }, { rough: .95 }); R.board.position.z = .068; sl.add(R.board); S.add(sl);
+  // things on the counter
+  const jar = (x, z, h, c1, c2) => { S.add(mesh(new THREE.LatheGeometry(profile([[0, 0, 1], [.30, 0], [.33, .06], [.33, h - .1], [.26, h], [0, h, 1]], 5).map(p => new THREE.Vector2(...p)), 40), paint({ color: c1, second: c2, scale: 2, rough: .35 }), { at: [x, 0, z] })); S.add(mesh(new THREE.CylinderGeometry(.29, .29, .16, 36), brass, { at: [x, h + .07, z] })); };
+  jar(-2.05, -1.75, .95, '#c9472c', '#a93420'); jar(-1.35, -1.95, 1.15, '#d99a2b', '#c47f1c'); jar(1.75, -1.9, 1.05, '#7a8f3c', '#66792f'); jar(2.45, -1.7, .85, '#8a4a2a', '#74391f');
+  const on = paint({ color: '#b4476a', second: '#d98a8f', patch: .7, grain: [0, 1, 0], scale: 3, rough: .4 }); for (const [x, z, s] of [[-1.75, 2.15, .36], [-1.12, 2.42, .30]]) { S.add(mesh(new THREE.LatheGeometry(profile([[0, 0, 1], [.6, .08], [1, .7], [.75, 1.3], [.18, 1.62], [.08, 1.95], [0, 2, 1]], 6).map(p => new THREE.Vector2(...p)), 36), on, { at: [x, 0, z], scale: s, turn: [.15, x, .12] })); }
+  const chi = paint({ color: '#5f9a35', second: '#8fbf4a', patch: .4, scale: 3, rough: .3 }); [[1.0, 2.35, .3], [1.25, 2.55, -.4]].forEach(([x, z, r], i) => { const g = new THREE.Group(); g.add(mesh(rope([[-.45, 0, 0], [-.1, .02, .06], [.3, .01, .02], [.55, .03, -.10]], u => .075 * (1 - .8 * u ** 2)), chi)); g.position.set(x, .08, z); g.rotation.y = r; S.add(g); });
+  S.renderer.compile(S.scene, S.cam);
+}
+
+// ---------------------------------------------------------------- camera
+const LID = B.at('The') - .25, WATER = B.at('water') - .35, NOW = B.at('Now') - .15, ESC = B.at('It') - .12, SO = B.last + .45, DRAW = SO + .35, hero = { pos: [.5, 3.2, 9.4], look: [.0, 2.62, 0], fov: 33, focus: [0, 1.9, .6], lens: .55 };
+const view = P.shots([
+  { name: 'hook', at: 0, from: hero, to: { pos: [.3, 3.05, 8.8], look: [0, 2.68, 0] } },
+  { name: 'open', at: LID, from: { pos: [1.2, 3.9, 7.9], look: [0, 2.12, 0], fov: 32, focus: [0, 1.7, .9], lens: .6 }, to: { pos: [.6, 3.5, 7.1], look: [0, 2.10, 0] } },
+  { name: 'hot', at: WATER, join: .9, from: { pos: [-.1, 2.8, 8.4], look: [.38, 2.12, 0], fov: 32, focus: [.4, 1.6, 1.0], lens: .55 }, to: { pos: [.0, 2.75, 7.9], look: [.42, 2.08, 0] } },
+  { name: 'macro', at: NOW, from: { pos: [.5, 3.2, 5.0], look: [0, 2.78, 0], fov: 30, focus: [0, 2.6, .2], lens: .8 }, to: { pos: [.2, 3.0, 4.5], look: [0, 2.80, 0] } },
+  { name: 'escape', at: ESC, from: { pos: [-.9, 2.9, 6.9], look: [0, 2.35, 0], fov: 32, focus: [0, 2.5, .2], lens: .7 }, to: { pos: [-.5, 2.95, 6.1], look: [.0, 2.45, 0] } },
+  { name: 'answer', at: SO, from: { ...hero, pos: [.2, 3.05, 8.7], look: [0, 2.68, 0] }, to: hero },
+], FPS, D);
+
+function draw(t) { const v = view(t), n = v.name, s = K.still(t), inside = n === 'open' || n === 'hot' || n === 'macro' || n === 'escape'; R.k = n === 'open' ? inOut(span(t, LID + .35, LID + 1.15)) : inside ? 1 : 0; R.kw = n === 'macro' ? 1 : 0; R.puff = n === 'macro' ? .22 : n === 'escape' ? .75 : 1;
+  for (const p of [R.pot, R.lid, R.seal, R.water]) p.cut(R.k); R.steel.cut(R.kw); R.water.visible = R.k > .01;
+  const y = lift(t), o = isOpen(t) ? 1 : 0, rattle = K.clamp((bar(t) - .93) / .06) * (1 - o); R.weight.position.set(.006 * rattle * K.noise1(t * 31, 1), 1.655 + y + .008 * rattle * Math.abs(K.noise1(t * 27, 2)), 0); R.weight.rotation.set(.05 * o * K.noise1(t * 11, 5), n === 'macro' ? 0 : t * .3 * o, .10 * o * K.noise1(t * 9, 6) + .012 * rattle * K.noise1(t * 23, 8));
+  for (const q of ['flame', 'bubbles', 'dal', 'beads', 'jet', 'steam']) R[q].at(t); R.glow.intensity = 1.1 + .3 * K.noise1(t * 8, 2);
+  const T = boils(bar(s)); R.dial.set(+T.toFixed(1)); R.th.visible = n === 'hot'; R.sl.visible = n === 'hook' || n === 'answer';
+  const cross = span(s, B.at('not') - .05, B.at('not') + .5), bal = n === 'answer' ? span(s, DRAW, DRAW + 1.0) : 0, gone = span(s, D - .4, D - .08), tally = n === 'hook' ? 2 + span(s, .15, .5) : 3; R.board.set(+(n === 'answer' && gone ? 3 - gone : tally).toFixed(3), +(n === 'hook' ? cross : n === 'answer' && !bal ? 1 : 0).toFixed(3), +(bal * (gone < .5 ? 1 : 0)).toFixed(3));
+  const push = n === 'macro' ? out(span(t, NOW + .25, NOW + .75)) : 0; R.up.visible = R.down.visible = push > .01; if (push) { const a = .55 + .55 * span(bar(t), .9, 1), w = .03 * Math.sin(t * 7); R.up.position.set(.45, 1.72 + w + y * .5, .30); R.up.scale.set(push * .85, push * a * .85, push); R.down.position.set(-.45, 2.22 - w * .5 + y * .5, .30); R.down.scale.set(push * .85, push * .8, push); }
+  S.render(t, v); O.clear(); O.caption(list, t, { y: .15, size: 66, style: 'marker' });
+  const c0 = (p) => [p[0], p[1] + .66, p[2]];
+  if (n === 'open') { const a = .12 + 2.25 / 2; O.label(S, c0([Math.sin(.24 - a) * 1.08, 1.385, Math.cos(.24 - a) * 1.08]), 'rubber seal', t, { from: B.at('sealed') - .1, to: WATER, dx: 30, dy: -230, size: 48 }); }
+  if (n === 'macro') { O.label(S, c0([.45, 1.70 + y * .5, .3]), 'steam', t, { from: NOW + .5, to: ESC, dx: -40, dy: 190, size: 48, color: '#ffc53a' }); O.label(S, c0([-.45, 2.24 + y * .5, .3]), 'weight', t, { from: NOW + .7, to: ESC, dx: -40, dy: -110, size: 48, color: '#a8e4ef' }); }
+  const q = S.see([0, 2.0, 0]), z = 1.1 * H / (2 * Math.tan(v.fov * Math.PI / 360) * Math.hypot(...v.pos)); if (n === 'hook' || n === 'answer') O.keep('the weight', q[0] - z * .4, q[1] - z * .95, z * .8, z * .8);
+}
+window.studio = { width: W, height: H, fps: FPS, duration: D, ready: (async () => { await document.fonts.load('700 48px "Avenir Next"'); build(); })(), seek: draw, boxes: () => O.boxes, cuts: view.cuts, hits: [FALL + .137, HOOK[1] + .137, D - .6], truth: (t) => ({ bar: bar(t), boils: boils(bar(t)), lift: lift(t) }) };
+</script><script type="module" src="../../shared/preview.js"></script>

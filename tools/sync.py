@@ -4,7 +4,8 @@ Edit files in shared/ only, then run:  python3 tools/sync.py        (--check onl
 import filecmp, shutil, sys
 from pathlib import Path
 R = Path(__file__).resolve().parent.parent; PIC = ['shoot.py', 'motion.py', 'film.py', 'check.py', 'direction.py', 'sfx.py', 'mix.py']; bad = 0
-USE = {'motion-studio': (PIC, ['kit.js', 'stage.html'], []), 'promo-film': (PIC, ['kit.js', 'stage.html'], ['noise.md', 'tools.md']), 'ai-shorts': (['check.py', 'sfx.py', 'mix.py'], [], [])}
+USE = {'motion-studio': (PIC, ['kit.js', 'stage.html'], []), 'promo-film': (PIC, ['kit.js', 'stage.html'], ['noise.md', 'tools.md']), 'ai-shorts': (['check.py', 'sfx.py', 'mix.py'], [], []),
+       'reels-3d': (PIC, ['kit.js'], ['noise.md', 'tools.md'])}
 for skill, (scripts, assets, refs) in USE.items():
     for folder, names, src in (('scripts', scripts, R / 'shared'), ('assets', assets, R / 'shared'), ('references', refs, R / 'skills/motion-studio/references')):
         for n in names:

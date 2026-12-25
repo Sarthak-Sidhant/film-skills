@@ -1,5 +1,6 @@
 // preview.js: live player for a page that sets window.studio. Does nothing while a script is filming (?shoot=1).
 // space: play or stop, arrows: one frame (shift: ten), ?t=2.5 starts there, stopped
+while (!window.studio) await new Promise(r => setTimeout(r, 30));      // the page may still be loading its words
 const s = window.studio, stage = document.getElementById('stage');
 stage.style.cssText += `;position:absolute;left:0;top:0;width:${s.width}px;height:${s.height}px;transform-origin:0 0;overflow:hidden`; document.body.style.cssText += ';margin:0;overflow:hidden;background:#1b1b1b';
 if (!new URLSearchParams(location.search).has('shoot')) { await s.ready; const q = new URLSearchParams(location.search), n = Math.round(s.duration * s.fps); let play = !q.has('t'), t = +q.get('t') || 0, was = null, busy = false;

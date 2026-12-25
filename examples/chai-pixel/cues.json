@@ -1,0 +1,177 @@
+{
+ "duration": 11.2,
+ "room": {
+  "sound": "crickets",
+  "db": -41
+ },
+ "cues": [
+  {
+   "t": 0,
+   "sound": "pour",
+   "db": -25,
+   "secs": 7.9,
+   "fade": 0.1,
+   "in": 0.1
+  },
+  {
+   "t": 1.6,
+   "sound": "blip",
+   "db": -25,
+   "rate": 0.5
+  },
+  {
+   "t": 1.81,
+   "sound": "blip",
+   "db": -25,
+   "rate": 0.561
+  },
+  {
+   "t": 2.02,
+   "sound": "blip",
+   "db": -25,
+   "rate": 0.63
+  },
+  {
+   "t": 2.23,
+   "sound": "blip",
+   "db": -25,
+   "rate": 0.749
+  },
+  {
+   "t": 2.44,
+   "sound": "blip",
+   "db": -25,
+   "rate": 0.841
+  },
+  {
+   "t": 2.65,
+   "sound": "blip",
+   "db": -25,
+   "rate": 1.0
+  },
+  {
+   "t": 2.86,
+   "sound": "blip",
+   "db": -25,
+   "rate": 1.122
+  },
+  {
+   "t": 3.07,
+   "sound": "blip",
+   "db": -25,
+   "rate": 1.26
+  },
+  {
+   "t": 3.28,
+   "sound": "blip",
+   "db": -25,
+   "rate": 1.498
+  },
+  {
+   "t": 3.49,
+   "sound": "blip",
+   "db": -25,
+   "rate": 1.682
+  },
+  {
+   "t": 3.7,
+   "sound": "blip",
+   "db": -25,
+   "rate": 2.0
+  },
+  {
+   "t": 3.91,
+   "sound": "blip",
+   "db": -25,
+   "rate": 2.245
+  },
+  {
+   "t": 4.12,
+   "sound": "blip",
+   "db": -25,
+   "rate": 2.52
+  },
+  {
+   "t": 4.33,
+   "sound": "blip",
+   "db": -25,
+   "rate": 2.997
+  },
+  {
+   "t": 4.54,
+   "sound": "blip",
+   "db": -25,
+   "rate": 3.364
+  },
+  {
+   "t": 4.75,
+   "sound": "blip",
+   "db": -25,
+   "rate": 4.0
+  },
+  {
+   "t": 4.96,
+   "sound": "blip",
+   "db": -25,
+   "rate": 4.49
+  },
+  {
+   "t": 5.17,
+   "sound": "blip",
+   "db": -25,
+   "rate": 5.04
+  },
+  {
+   "t": 5.38,
+   "sound": "blip",
+   "db": -25,
+   "rate": 5.993
+  },
+  {
+   "t": 5.59,
+   "sound": "blip",
+   "db": -25,
+   "rate": 6.727
+  },
+  {
+   "t": 5.8,
+   "sound": "coin",
+   "db": -23
+  },
+  {
+   "t": 6.3,
+   "sound": "fall",
+   "db": -20
+  },
+  {
+   "t": 7.69,
+   "sound": "clink",
+   "db": -13
+  },
+  {
+   "t": 7.92,
+   "sound": "drip",
+   "db": -12
+  },
+  {
+   "t": 7.96,
+   "sound": "place",
+   "db": -15
+  },
+  {
+   "t": 8.02,
+   "sound": "drip",
+   "db": -18
+  },
+  {
+   "t": 9.15,
+   "sound": "slurp",
+   "db": -13
+  },
+  {
+   "t": 10.4,
+   "sound": "coin",
+   "db": -17
+  }
+ ]
+}
