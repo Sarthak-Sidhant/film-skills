@@ -44,6 +44,50 @@ One unit is whatever you decide, but decide it: metres for streets, 10 cm for a 
 
 A look is only numbers: `look: { ...P.LOOKS.pixel, pixel: 384, palette: [...] }`. Change some of them every time.
 
+## From a theme
+
+```js
+const T = await P.theme(42), c = T.color;                                    // c.ground main second spark high low
+const S = P.stage(canvas, { W, H, DPR, ...T.stage });                        // look, light, sky, haze and finish are set
+```
+
+`scripts/themes.py` deals three unused ones; also `42`, `--families`, `--family pixel`, `--find rain`, `--keep 42`. The list is `assets/themes.txt`,
+one line each, so you can add your own.
+
+`T.build` says how to build it, `T.idea` is a start. Handmade themes have `T.options.step`: move the figures with `K.onSteps(t, 12)`.
+
+## Flat: no 3D at all
+
+`S.page(t, draw)` gives you an empty 2D canvas for every frame, then runs the same pixel, palette and finish steps as the 3D worlds.
+`brush()` in `flat.js` is the hand that draws on it: `cut`, `paint`, `crayon`, `chalk`, `print`, `line` or `pixel`.
+
+```js
+import { brush } from './assets/flat.js';
+function draw(t) { S.page(t, (g) => {
+  const F = brush(g, { style: T.options.flat, seed: 7, ink: S.look.inkColor, paper: S.look.paper, boil: K.onSteps(t, 6) * 6 % 3 | 0, unit: S.look.pixel ? 1920 / S.look.pixel : 4 });
+  F.sky(0, 0, W, 1300, c.high, c.low); F.rect(-20, 1300, W + 40, 640, c.ground);
+  F.at(x(t), 1500, 1, () => { F.oval(0, -100, 120, 100, c.main); F.line([[-60, 0], [60, 0]], c.second, 12); }, { turn: .1 });      // move, scale, turn a group
+}); }
+```
+
+- `rect oval poly blob line glow sky grain at`. Options of a shape: `shade: 0` no dark side, `line: false` no outline, `lift: 1` paper shadow, `r` round corners.
+- `boil` redraws the wobble a few times a second. Leave it at 0 for pixel and cut paper. More than 8 a second looks like a fault.
+- `F.edge = 3` before the hero gives it a thin dark edge when it has the colour of the background.
+- Depth without 3D: layers that move at different speeds, `lift`, and things in front that are cut by the frame.
+- Draw your own things. There is no box of ready pictures, on purpose: the same cat in every reel is slop too.
+
+## 2.5D
+
+`card(w, h, px, draw, { thick, edge })` is a flat drawing with a thickness that stands in the 3D world; `.face(cam)` turns it to the camera.
+`iso([x, y, z], tall, { turn, tilt })` is a camera from above with almost no perspective, for toy cities and board games.
+
+## Finishes
+
+What the picture is made of, for flat and 3D: `look: { ...P.LOOKS.poster, finish: 'stitch', cell: 16 }`. One of `dots lines cross riso copy wash paper crt vhs
+led bead stitch knit weave tile studs leaded`. `cell` is the size of one stitch or dot at 1920 high. Big cells need big shapes: a face of
+four stitches is not a face. `map: ['#dark', ..., '#light']` recolours by brightness. `bare: 1, ink: 1` leaves only lines.
+`bloom` and `rim` (themes set them) make lamps glow and lift things off the background.
+
 ## Low-poly
 
 - **Few, large, uneven faces.** 60 to 600 triangles per object. A sphere with 5,000 faces and flat shading is not low-poly, it is noise.

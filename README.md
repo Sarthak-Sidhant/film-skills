@@ -1,6 +1,6 @@
 # Film skills
 
-Five skills that let Claude make short films: cinematic shots, promos, odd little 3D reels, AI-video shorts and voiceovers.
+Five skills that let Claude make short films: cinematic shots, promos, odd little animated reels, AI-video shorts and voiceovers.
 Films are made fresh each time. There are no templates in here to fill in.
 
 | One idea, "a kettle boils" | in three directions | |
@@ -13,13 +13,20 @@ Films are made fresh each time. There are no templates in here to fill in.
 | ![A goat does not move for an autorickshaw](docs/reel-goat.webp) | ![A chai seller pours from very high up](docs/reel-chai.webp) | ![A pressure cooker cut open](docs/reel-cooker.webp) |
 | low-poly, no words | pixel art, no words | painted, explains one thing |
 
+## 217 themes
+
+[![Twelve of the 217 themes](docs/themes-banner.webp)](THEMES.md)
+
+Each theme has colours, a rule for building it and an idea nobody asked for. 129 are flat drawings, the others are 2.5D or small 3D worlds.
+The pictures are quick automatic swatches, not finished reels. [See all 217](THEMES.md).
+
 ## The skills
 
 | Skill | Ask for | You get |
 |---|---|---|
 | [motion-studio](skills/motion-studio/SKILL.md) | "a 10 second film of a paper boat in a gutter" | a film from code: 3D, HTML motion, physics, sound. Has 18 ready briefs |
 | [promo-film](skills/promo-film/SKILL.md) | "a 30 second promo for my site" | a promo with voice, captions and sound, in one of eight looks |
-| [reels-3d](skills/reels-3d/SKILL.md) | "a fun low-poly reel about a goat" | a wordless gag, tiny story, loop or explainer in a low-poly, pixel, old-console or painted world, with sound |
+| [reels-3d](skills/reels-3d/SKILL.md) | "a fun low-poly reel about a goat" | a wordless gag, tiny story, loop or explainer as a flat drawing, in 2.5D or in a small 3D world, with sound. Has 217 themes |
 | [ai-shorts](skills/ai-shorts/SKILL.md) | "a short story video, I use an image and a video model" | script, original cast, prompts, and the clips cut to the voice |
 | [voiceover](skills/voiceover/SKILL.md) | "make a voiceover for this script" | one natural take with word times (needs an ElevenLabs key) |
 
@@ -45,6 +52,7 @@ pip install numpy pillow playwright
 - `check.py` measures how alike a new film is to your earlier ones and says what to change. The history stays on your computer, in `~/.film-skills`.
 
 - `deal.py` in reels-3d deals idea cards (place, hero, turn, one thing you must do and one you may not) and rests the cards you used.
+- `themes.py` deals themes. A theme you used does not come back, and its family rests for three reels.
 - `slop.py` finds the usual machine habits in a script or page. It cannot find a dull idea; five questions in [no-slop.md](skills/reels-3d/references/no-slop.md) are for that.
 
 ## How noise, motion and sound are handled

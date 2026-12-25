@@ -1,9 +1,9 @@
 ---
 name: reels-3d
-description: Makes short vertical 3D reels from code - wordless gags, tiny stories, loops and "why does it do that" explainers - in low-poly, pixel art, old-console, painted, crayon or toy worlds built from everyday places. Deals odd idea cards, bans stock AI habits, cuts things open, computes real numbers, makes sound, checks captions and renders an MP4. Use when someone wants a fun or strange 3D reel, a low-poly or pixel-art short, an animated joke, a satisfying loop, or a painted 3D explainer for Reels, Shorts or TikTok. Not for promos (promo-film), realistic cinematic shots (motion-studio) or AI-generated clips (ai-shorts).
+description: Makes short vertical animated reels from code - wordless gags, tiny stories, loops and "why does it do that" explainers - as flat 2D drawings, 2.5D layers or small 3D worlds. Has 217 themes with ideas, from pixel art, crayon, woodcut and matchbox labels to old-console and low-poly. Deals odd idea cards, bans stock AI habits, cuts things open, computes real numbers, makes sound, checks captions and renders an MP4. Use when someone wants a fun or strange reel, a flat 2D cartoon, a low-poly or pixel-art short, an animated joke, a satisfying loop, or a painted 3D explainer for Reels, Shorts or TikTok. Not for promos (promo-film), realistic cinematic shots (motion-studio) or AI-generated clips (ai-shorts).
 ---
 
-# Reels in small 3D worlds
+# Reels: flat, 2.5D and small 3D worlds
 
 Goal: 8 to 25 seconds that a person sends to a friend. Everything is drawn by code, so it costs no clip credits and any frame can be fixed.
 
@@ -16,6 +16,8 @@ The first idea is the one every other model also has. So:
 ```bash
 python3 "${CLAUDE_SKILL_DIR}/scripts/deal.py" --about "tea stall"      # three hands of cards. --about is optional
 ```
+
+Each hand also comes with a **world**: one of 217 themes. Look at a few yourself with `scripts/themes.py` (`--family pixel`, `--find rain`, `42`).
 
 For each hand write **one sentence: who wants what, what goes wrong, what the last picture is.** Then:
 
@@ -37,7 +39,13 @@ Read [references/no-slop.md](references/no-slop.md) before you write or draw. Th
 
 ## 3. Pick the world, then build for it
 
-| Look | Good for | Build it like this |
+**Start from a theme.** `themes.py 42` prints its colours, its rule for building and an idea. The rule and colours are the theme: keep them.
+The idea is public, so everybody has it: change the hero, the place or the ending. `themes.py --keep 42` makes sure it does not come back.
+
+**Do not reach for 3D by habit.** More than half of the themes are flat drawings (`flat=` in their settings) made with `flat.js`. Choose flat for
+cartoons, comics, maps, posters, stitching and side-view games. Choose 3D when something has to turn, be cut open, or be walked through.
+
+| 3D look | Good for | Build it like this |
 |---|---|---|
 | `lowpoly` | animals, vehicles, landscapes, slapstick | few big facets, `facet()`, strong sun, a sky with three colours |
 | `pixel` | night, cities, long vertical trips, game jokes | big simple shapes, 12 to 18 colours in `palette`, scene on 15 steps a second |
@@ -52,7 +60,7 @@ Do not use the look, place or hero of the user's last reel. `check.py --remember
 
 ## 4. Set up
 
-Copy `assets/` (`world.js`, `kit.js`, `lib/`) next to your `index.html`. Needs Python with numpy, Pillow and playwright, plus Chrome and
+Copy `assets/` (`world.js`, `flat.js`, `kit.js`, `themes.txt`, `lib/`) next to your `index.html`. Needs Python with numpy, Pillow and playwright, plus Chrome and
 ffmpeg. If something is missing, ask before you install it. The smallest page is in [references/worlds.md](references/worlds.md).
 
 The page exposes one contract, and every frame depends only on `t`:
