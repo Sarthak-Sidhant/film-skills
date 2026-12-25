@@ -1,0 +1,49 @@
+<!doctype html><meta charset="utf-8"><title>Kettle, clay</title><div id="stage"><canvas id="v" style="width:100%;height:100%;display:block"></canvas></div>
+<script type="module">
+// Look: clay on a turntable, drawn as one shader (no library). The kettle takes a breath, holds it, and lets go.
+import * as K from '../../shared/kit.js';
+const { clamp, lerp, span, TAU } = K, W = 1080, H = 1350, D = 6, C = document.getElementById('v'), Q = devicePixelRatio; C.width = Math.round(W * Q); C.height = Math.round(H * Q);
+const N = 12, gl = C.getContext('webgl2', { antialias: false, preserveDrawingBuffer: true }), FS = `#version 300 es
+precision highp float; out vec4 o; uniform vec2 R; uniform float boil, puffed, lidUp, lidTilt, turn, lean, wob; uniform vec3 eye, look; uniform vec4 S[${N}];
+float h1(vec3 p){ p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+float vn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f*f*(3.-2.*f); return mix(mix(mix(h1(i),h1(i+vec3(1,0,0)),f.x),mix(h1(i+vec3(0,1,0)),h1(i+vec3(1,1,0)),f.x),f.y),mix(mix(h1(i+vec3(0,0,1)),h1(i+vec3(1,0,1)),f.x),mix(h1(i+vec3(0,1,1)),h1(i+1.),f.x),f.y),f.z); }
+float smin(float a, float b, float k){ float h = max(k - abs(a-b), 0.) / k; return min(a,b) - h*h*k*.25; }
+mat2 rot(float a){ float c = cos(a), s = sin(a); return mat2(c,-s,s,c); }
+float cap(vec3 p, vec3 a, vec3 b, float r, float q){ vec3 u = p-a, v = b-a; float h = clamp(dot(u,v)/dot(v,v),0.,1.); return length(u - v*h) - mix(r,q,h); }
+float ell(vec3 p, vec3 r){ float k = length(p/r); return k*(k-1.)/length(p/(r*r)); }
+float cyl(vec3 p, float r, float h, float e){ vec2 d = abs(vec2(length(p.xz), p.y)) - vec2(r-e, h-e); return min(max(d.x,d.y),0.) + length(max(d,0.)) - e; }
+// pressed by hand: big soft dents, then thumb marks. boil changes the seed, so the surface is remade on every step like real stop motion.
+float dents(vec3 p){ return .030*(vn(p*3.2 + boil) - .5) + .012*(vn(p*9. + boil*1.7) - .5); }
+vec2 mn(vec2 a, vec2 b){ return a.x < b.x ? a : b; }
+vec2 map(vec3 p){ vec2 r = vec2(p.y, 0.); vec3 q = p; q.xz = rot(turn) * q.xz;
+  r = mn(r, vec2(cyl(q - vec3(0,.13,0), 1.42, .13, .06) - .35*dents(q), 1.));
+  float bump = 1e9; for (int i = 0; i < 3; i++){ float s = float(i)*2.094 + .5; bump = min(bump, length(q - vec3(cos(s)*1.16,.3,sin(s)*1.16)) - .085); } r = mn(r, vec2(bump, 5.));
+  vec3 k = q - vec3(-.08,.26,0); k.xy = rot(lean * k.y) * k.xy; float pf = 1. + .10*puffed; float dn = dents(k);
+  float body = ell(k - vec3(0,.62*pf,0), vec3(.80*pf,.66*pf,.80*pf)); body = max(body, -(k.y - .02)); body = smin(body, cap(k, vec3(.58,.50,0), vec3(1.02,.92,0), .20, .105), .16); body = max(body, -cap(k, vec3(1.0,.89,0), vec3(1.2,1.09,0), .06, .07)); float hole = ell(k - vec3(0,1.30*pf,0), vec3(.33,.30,.33)); body = max(body, -hole); r = mn(r, vec2((body - dn)*.8, hole < .035 ? 8. : 2.));
+  vec3 l = k - vec3(0,1.24*pf + lidUp,0); l.xy = rot(lidTilt) * l.xy; float lid = max(ell(l, vec3(.40,.15,.40)), -(l.y+.015)); r = mn(r, vec2((lid - .5*dn)*.8, 3.)); r = mn(r, vec2(length(l - vec3(0,.21,0)) - .10 - .4*dn, 5.));
+  vec3 a = k - vec3(0,.98,0); a.x = abs(a.x); float hd = cap(a, vec3(.60,.04,0), vec3(.56,.50,0), .075,.08); hd = smin(hd, cap(a, vec3(.56,.50,0), vec3(.26,.76,0), .08,.09), .1); hd = smin(hd, cap(a, vec3(.26,.76,0), vec3(-.05,.80,0), .09,.095), .1); r = mn(r, vec2((hd - .6*dn)*.85, 4.));
+  float ey = min(length(k - vec3(-.20,.80+.06*puffed,.70*pf)) , length(k - vec3(.24,.80+.06*puffed,.70*pf))) - .062; r = mn(r, vec2(ey, 6.));
+  float ch = min(ell(k - vec3(-.40,.60,.63*pf), vec3(.10,.07,.06)), ell(k - vec3(.42,.60,.62*pf), vec3(.10,.07,.06))); r = mn(r, vec2(ch*.8, 5.));
+  float st = 1e9; for (int i = 0; i < ${N}; i++) if (S[i].w > .01) st = smin(st, length(p - S[i].xyz) - S[i].w, .16); if (st < 1.) st -= 1.3*dents(p*1.2); r = mn(r, vec2(st*.75, 7.)); return r; }
+vec3 nor(vec3 p){ vec2 e = vec2(.0018,-.0018); return normalize(e.xyy*map(p+e.xyy).x + e.yyx*map(p+e.yyx).x + e.yxy*map(p+e.yxy).x + e.xxx*map(p+e.xxx).x); }
+float shade(vec3 p, vec3 l, float w){ float r = 1., t = .03; for (int i = 0; i < 34; i++){ float d = map(p + l*t).x; r = min(r, .5 + .5*d/(w*t)); if (r < 0. || t > 5.) break; t += clamp(d, .02, .25); } r = max(r, 0.); return r*r*(3.-2.*r); }
+float occ(vec3 p, vec3 n){ float s = 0., a = 1.; for (int i = 1; i < 6; i++){ float h = .05*float(i*i)*.5; s += (h - map(p + n*h).x)*a; a *= .62; } return clamp(1. - 1.5*s, 0., 1.); }
+vec3 col(float m, vec3 p){ if (m < .5) return vec3(.80,.52,.42); if (m < 1.5) return vec3(.93,.80,.58); if (m < 2.5) return vec3(.10,.42,.42); if (m < 3.5) return vec3(.13,.50,.48); if (m < 4.5) return vec3(.90,.62,.16); if (m < 5.5) return vec3(.88,.34,.24); if (m < 6.5) return vec3(.03,.03,.04); if (m > 7.5) return vec3(.03,.13,.13); return vec3(.90,.87,.82); }
+vec3 bg(vec2 u){ return mix(vec3(.84,.50,.40), vec3(.93,.66,.52), smoothstep(-.7,.9,u.y + .25*u.x)); }
+void main(){ vec2 u = (2.*gl_FragCoord.xy - R)/R.y; vec3 f = normalize(look - eye), s = normalize(cross(f, vec3(0,1,0))), v = cross(s,f), rd = normalize(f*3.1 + u.x*s + u.y*v); float t = 2.5; vec2 h; for (int i = 0; i < 120; i++){ h = map(eye + rd*t); if (abs(h.x) < .0006*t || t > 16.) break; t += h.x*.9; }
+  vec3 c = bg(u); if (t < 16.){ vec3 p = eye + rd*t, n = nor(p), l = normalize(vec3(-.62,.85,.62)), b = col(h.y, p); vec3 q = p; q.xz = rot(turn)*q.xz; if (h.y > .5 && h.y < 6.5) { b *= .93 + .16*vn(q*5. + 3.); vec3 fp = q*vec3(46.,60.,46.) + 5.*vn(q*4.); float ridge = sin(fp.x + fp.y*.6 + 2.*sin(fp.z*.4)); float patch_ = smoothstep(.58,.72, vn(q*3.6 + boil*.5)); n = normalize(n + .17*patch_*ridge*normalize(vec3(1.,.4,.3))); }
+    float sh = shade(p + n*.012, l, .16), dif = max(dot(n,l),0.), ao = occ(p,n), wrap = max(0.,(dot(n,l)+.35)/1.35); vec3 hv = normalize(l - rd); float gloss = h.y > 5.5 && h.y < 6.5 ? 90. : 18., sp = pow(max(dot(n,hv),0.), gloss) * (h.y > 5.5 && h.y < 6.5 ? 1.2 : .13);
+    vec3 key = vec3(1.,.90,.76)*2.0, sky = vec3(.50,.58,.72)*.62*(.6+.4*n.y), bounce = vec3(.85,.42,.30)*.38*max(0.,.6-.6*n.y); c = b*(key*sh*mix(dif,wrap,.25) + (sky + bounce)*ao) + key*sp*sh; c += b*vec3(.9,.7,.55)*.22*pow(1.-max(dot(n,-rd),0.),3.)*ao;
+    if (h.y < .5) c = mix(c, bg(u), smoothstep(6.4, 11., length(p.xz - eye.xz)*.95)); }
+  c *= .92; vec3 k = vec3(.72); vec3 e = max(c-k, 0.); c = mix(c, k + (1.-k)*(1.-exp(-e/(1.-k))), step(k,c)); c *= 1. - .16*dot(u,u)*.6; o = vec4(pow(clamp(c,0.,1.), vec3(1./2.2)), 1.); }`;
+const U = {}; let P; function build() { const sh = (k, s) => { const x = gl.createShader(k); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(x)); return x; };
+  P = gl.createProgram(); gl.attachShader(P, sh(gl.VERTEX_SHADER, '#version 300 es\nvoid main(){ vec2 p = vec2(gl_VertexID & 1, gl_VertexID >> 1)*4. - 1.; gl_Position = vec4(p,0,1); }')); gl.attachShader(P, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(P); if (!gl.getProgramParameter(P, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(P)); gl.useProgram(P); for (const n of ['R', 'boil', 'puffed', 'lidUp', 'lidTilt', 'turn', 'lean', 'eye', 'look', 'S']) U[n] = gl.getUniformLocation(P, n); }
+const puff = K.track([[0, 0], [1.4, .15], [3.0, 1], [3.35, 1.15], [3.6, -.35], [4.1, .1], [4.6, 0], [D, 0]]), cam = K.track([[0, [.9, 1.75, 6.7, 1.0]], [3.0, [.2, 1.5, 5.7, 1.05]], [3.35, [.2, 1.5, 5.65, 1.05]], [4.4, [-.35, 1.85, 7.7, 1.45]], [D, [-.6, 1.9, 7.9, 1.5]]]);
+function draw(T) { const t = K.onSteps(T, 12), step = Math.round(t * 12), p = puff(t), GO = 3.42, w = span(t, 1.2, 3.3) ** 1.5, shiver = p > .02 ? w * (t < GO) : 0, [ex, ey, ez, ly] = cam(T), hh = K.handheld(T, { amp: .025, seed: 3 });
+  gl.viewport(0, 0, C.width, C.height); gl.uniform2f(U.R, C.width, C.height); gl.uniform1f(U.boil, K.hash(Math.floor(step / 2), 5) * 1.1); gl.uniform1f(U.puffed, p); gl.uniform1f(U.turn, -.62 + .42 * K.inOut(span(t, 0, 3.1)) + .05 * shiver * (K.hash(step, 1) - .5));
+  const s = t - GO; gl.uniform1f(U.lidUp, s > 0 ? Math.max(0, 3.1 * s - 4.9 * s * s) + (s > .63 ? .16 * Math.abs(Math.sin((s - .63) * 9)) * Math.exp(-(s - .63) * 3) : 0) : .05 * shiver * K.hash(step, 2)); gl.uniform1f(U.lidTilt, s > 0 ? .5 * Math.exp(-s * 1.7) * Math.sin(s * 11) : .12 * shiver * (K.hash(step, 3) - .5)); gl.uniform1f(U.lean, .05 * shiver * (K.hash(step, 4) - .5) - .10 * Math.max(0, p - .9) + (s > 0 ? .16 * Math.exp(-s * 3) * Math.cos(s * 12) : 0));
+  gl.uniform3f(U.eye, ex + hh.x, ey + hh.y, ez); gl.uniform3f(U.look, .12 + hh.x * .4, ly + hh.y * .4, 0); const A = new Float32Array(N * 4), a = -(-.62 + .42), sp = [Math.cos(a) * 1.0, 1.32, -Math.sin(-a) * 1.0];
+  for (let i = 0; i < N; i++) { const at = i < 3 ? .5 + i * .85 : GO + .02 + (i - 3) * .16, big = i < 3 ? .10 : .34, life = i < 3 ? .75 : 2.6, u = (t - at) / life; if (u <= 0 || u >= 1) continue; const e = K.out(u); A.set([sp[0] + e * (.12 + .75 * K.hash(i, 1)) * (i < 3 ? .35 : 1) + .1 * K.noise1(u * 3, i), sp[1] + e * (i < 3 ? .4 : 1.15 + 1.1 * K.hash(i, 2)), sp[2] + (K.hash(i, 3) - .5) * .9 * e, big * (.35 + .8 * e) * (.7 + .5 * K.hash(i, 6)) * (1 - K.into(u))], i * 4); } gl.uniform4fv(U.S, A); gl.drawArrays(gl.TRIANGLES, 0, 3); }
+window.studio = { width: W, height: H, fps: 30, duration: D, ready: (async () => { build(); draw(0); gl.finish(); })(), seek: draw };
+await import('../../shared/preview.js');
+</script>

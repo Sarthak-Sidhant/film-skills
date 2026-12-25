@@ -1,0 +1,83 @@
+# Film skills
+
+Four skills that let Claude make short films: cinematic shots, promos, AI-video shorts and voiceovers.
+Films are made fresh each time. There are no templates in here to fill in.
+
+| One idea, "a kettle boils" | in three directions | |
+|:-:|:-:|:-:|
+| ![Cut paper kettle and a cat](docs/kettle-paper.webp) | ![Technical drawing of a kettle](docs/kettle-drawing.webp) | ![Clay kettle](docs/kettle-clay.webp) |
+| cut paper | technical drawing | clay |
+
+## The skills
+
+| Skill | Ask for | You get |
+|---|---|---|
+| [motion-studio](skills/motion-studio/SKILL.md) | "a 10 second film of a paper boat in a gutter" | a film from code: 3D, HTML motion, physics, sound. Has 18 ready briefs |
+| [promo-film](skills/promo-film/SKILL.md) | "a 30 second promo for my site" | a promo with voice, captions and sound, in one of eight looks |
+| [ai-shorts](skills/ai-shorts/SKILL.md) | "a short story video, I use an image and a video model" | script, original cast, prompts, and the clips cut to the voice |
+| [voiceover](skills/voiceover/SKILL.md) | "make a voiceover for this script" | one natural take with word times (needs an ElevenLabs key) |
+
+## Install
+
+```bash
+./install.sh
+```
+
+This copies the skills to `~/.claude/skills`. A skill you already have under the same name is kept; add `--replace` to swap it (the old one is
+moved to a backup folder). To install only some: `./install.sh voiceover`. On claude.ai, zip one folder from `skills/` and upload it.
+
+You also need Python 3.9 or newer, [ffmpeg](https://ffmpeg.org), and for films made from code Chrome plus:
+
+```bash
+pip install numpy pillow playwright
+```
+
+## Why the films do not all look the same
+
+- `direction.py` draws look, opening, story shape, camera, light, joins, type, music, ending and colours, and avoids what your last films used.
+- The look sheets describe materials and mistakes, never a layout, a story or a palette.
+- `check.py` measures how alike a new film is to your earlier ones and says what to change. The history stays on your computer, in `~/.film-skills`.
+
+## How noise, motion and sound are handled
+
+- **Motion blur** mixes several moments of each frame in linear light. Things that jump, like counters and stop-motion steps, stay clean.
+- **Grain** goes on last, 24 new patterns a second, strongest in the midtones. Texture stays on the object, camera sway uses smooth noise.
+  The rules are in [noise.md](skills/motion-studio/references/noise.md).
+- **Movement** comes from [kit.js](shared/kit.js): springs, camera paths that never overshoot a hold, uneven staggering, timing by spoken word.
+- **Sound** effects are made from nothing, repeats differ, music gives way to the voice, loudness is set for phones.
+- **Checks** look for flashing, stutter, one-frame glitches, frozen grain, clipping and holes in the sound.
+
+Same moment in, same picture out: every frame can be drawn again exactly.
+
+## Change things
+
+Edit the shared tools in `shared/` only. Each skill carries its own copy, so that it works alone:
+
+```bash
+python3 tools/sync.py
+```
+
+Before you push, look for keys, personal paths and broken links:
+
+```bash
+python3 tools/scan.py
+```
+
+To see an example move, start a server in this folder and open `examples/kettle-paper/`:
+
+```bash
+python3 -m http.server 8000
+```
+
+The examples show technique. Please do not use them as a starting point for your own film; that is how everything ends up looking the same.
+
+## Limits
+
+- Claude sees frames but cannot hear. Listen once before you post.
+- A 30 second film takes minutes to render, more with heavy 3D.
+- `voiceover` sends your script to ElevenLabs and uses your credits. The other skills run on your computer.
+- The likeness check compares colour, layout and rhythm. It cannot tell you if an idea is original.
+
+## Licence
+
+[MIT](LICENSE).

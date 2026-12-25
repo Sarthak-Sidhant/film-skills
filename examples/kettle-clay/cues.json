@@ -1,0 +1,141 @@
+{
+ "duration": 6,
+ "room": {
+  "sound": "room",
+  "db": -44
+ },
+ "cues": [
+  {
+   "t": 0.5,
+   "sound": "pop",
+   "db": -17,
+   "pan": 0.3
+  },
+  {
+   "t": 1.35,
+   "sound": "pop",
+   "db": -17,
+   "pan": 0.3
+  },
+  {
+   "t": 2.2,
+   "sound": "pop",
+   "db": -17,
+   "pan": 0.3
+  },
+  {
+   "t": 2.0,
+   "sound": "tick",
+   "db": -30.0
+  },
+  {
+   "t": 2.16,
+   "sound": "tick",
+   "db": -28.8
+  },
+  {
+   "t": 2.32,
+   "sound": "tick",
+   "db": -27.6
+  },
+  {
+   "t": 2.48,
+   "sound": "tick",
+   "db": -26.4
+  },
+  {
+   "t": 2.64,
+   "sound": "tick",
+   "db": -25.2
+  },
+  {
+   "t": 2.8,
+   "sound": "tick",
+   "db": -24.0
+  },
+  {
+   "t": 2.96,
+   "sound": "tick",
+   "db": -22.8
+  },
+  {
+   "t": 3.12,
+   "sound": "tick",
+   "db": -21.6
+  },
+  {
+   "t": 3.42,
+   "sound": "rise",
+   "db": -22,
+   "align": "peak"
+  },
+  {
+   "t": 3.42,
+   "sound": "pop",
+   "db": -14
+  },
+  {
+   "t": 3.44,
+   "sound": "whoosh",
+   "db": -12,
+   "align": "peak"
+  },
+  {
+   "t": 4.05,
+   "sound": "place",
+   "db": -13
+  },
+  {
+   "t": 4.4,
+   "sound": "tick",
+   "db": -15
+  },
+  {
+   "t": 4.6,
+   "sound": "tick",
+   "db": -20
+  },
+  {
+   "t": 3.6,
+   "sound": "whoosh",
+   "db": -22,
+   "align": "peak",
+   "pan": 0.4
+  },
+  {
+   "t": 3.9,
+   "sound": "whoosh",
+   "db": -22,
+   "align": "peak",
+   "pan": 0.4
+  },
+  {
+   "t": 4.2,
+   "sound": "whoosh",
+   "db": -22,
+   "align": "peak",
+   "pan": 0.4
+  },
+  {
+   "t": 4.5,
+   "sound": "whoosh",
+   "db": -22,
+   "align": "peak",
+   "pan": 0.4
+  },
+  {
+   "t": 4.8,
+   "sound": "whoosh",
+   "db": -22,
+   "align": "peak",
+   "pan": 0.4
+  },
+  {
+   "t": 5.1,
+   "sound": "whoosh",
+   "db": -22,
+   "align": "peak",
+   "pan": 0.4
+  }
+ ]
+}

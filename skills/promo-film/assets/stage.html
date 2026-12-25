@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Stage</title>
+<!--
+  Starter page for one shot. Copy it to your project as index.html and replace the part marked SCENE.
+
+  Open it through a local server for a live preview:   python3 -m http.server   then http://localhost:8000
+    space  play or stop        left / right  one frame (shift: ten)        g  guides        ?t=2.5  start there, stopped
+
+  shoot.py opens the page with ?shoot=1. Then there is no player and nothing runs unless seek(t) is called.
+-->
+<style>
+  html, body { margin: 0; height: 100%; background: #1b1b1b; overflow: hidden; }
+  #stage { position: absolute; left: 0; top: 0; transform-origin: 0 0; overflow: hidden; background: #000; }
+  #stage > canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  #bar { position: fixed; left: 16px; right: 16px; bottom: 12px; display: flex; gap: 12px; align-items: center;
+         font: 13px ui-monospace, Menlo, Consolas, monospace; color: #ddd; }
+  #bar input { flex: 1; }
+  #guides { position: absolute; inset: 0; pointer-events: none; box-sizing: border-box; border: 0 solid #f0f8; display: none; }
+  #error { position: fixed; inset: 0; padding: 24px; background: #400e; color: #fff; font: 15px/1.5 ui-monospace, monospace;
+           white-space: pre-wrap; z-index: 9; }
+</style>
+
+<div id="stage"><canvas id="view"></canvas><div id="guides"></div></div>
+
+<!-- For three.js: install a pinned version in the project (npm install three@0.188.0), then uncomment:
+<script type="importmap">{ "imports": {
+  "three": "./node_modules/three/build/three.module.js",
+  "three/addons/": "./node_modules/three/examples/jsm/" } }</script>
+-->
+
+<script type="module">
+// ------------------------------------------------------------------ film settings
+const W = 1080, H = 1350, FPS = 60, DURATION = 4;
+const query = new URLSearchParams(location.search), SHOOT = query.has('shoot');
+const stage = document.getElementById('stage'), canvas = document.getElementById('view');
+stage.style.width = W + 'px'; stage.style.height = H + 'px';
+// Real pixels to draw. shoot.py --scale 0.5 lowers this, so drafts really are faster.
+const DPR = SHOOT ? devicePixelRatio : 1;
+canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
+
+// ------------------------------------------------------------------ tools that only depend on their input
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const lerp = (a, b, k) => a + (b - a) * k;
+/** 0 to 1 while t goes from a to b, held outside. */
+const span = (t, a, b) => clamp((t - a) / (b - a));
+const easeInOut = k => k * k * k * (k * (k * 6 - 15) + 10);
+const easeOut = k => 1 - (1 - k) ** 4;
+/** Arrives at 1 with a small overshoot. t: seconds since the start. */
+const spring = (t, freq = 2.2, damp = .55) => { if (t <= 0) return 0; const w = freq * 2 * Math.PI, d = w * Math.sqrt(1 - damp * damp);
+  return 1 - Math.exp(-damp * w * t) * (Math.cos(d * t) + damp * w / d * Math.sin(d * t)); };
+/** Seeded random numbers. One generator per job, so adding one thing does not reshuffle the rest. */
+const rng = seed => () => { seed = seed + 0x6D2B79F5 | 0; let r = Math.imul(seed ^ seed >>> 15, 1 | seed);
+  r = r + Math.imul(r ^ r >>> 7, 61 | r) ^ r; return ((r ^ r >>> 14) >>> 0) / 4294967296; };
+/** Same input, same number from 0 to 1. For "random at this frame": hash(Math.round(t * FPS)). */
+const hash = (a, b = 0) => rng(Math.imul(a, 374761393) + Math.imul(b, 668265263))();
+/** Simulate once with a fixed step, then read any moment.
+    step(state, dt, t) changes the state, read(state) returns a flat array of numbers. */
+function bake(state, step, read, seconds = DURATION, rate = 240) {
+  const n = Math.ceil(seconds * rate) + 1, frames = [];
+  for (let i = 0; i <= n; i++) { frames.push(Float64Array.from(read(state))); step(state, 1 / rate, i / rate); }
+  return t => { const x = clamp(t * rate, 0, n - 1), i = Math.floor(x), k = x - i;
+    return Array.from(frames[i], (v, j) => lerp(v, frames[i + 1][j], k)); };
+}
+
+// ================================================================== SCENE: replace from here
+// A grey ball of 24 cm drops from 1.2 m, bounces and rolls to rest. Units are metres and seconds.
+const HERO = .24, R = HERO / 2, hits = [], contacts = {};
+const ctx = canvas.getContext('2d');
+let ball;
+
+async function setup() {
+  let rest = 0;
+  ball = bake({ x: -.55, y: 1.2, vx: .55, vy: 0, turn: 0, down: false }, (s, dt, t) => {
+    if (!s.down) {
+      s.vy -= 9.81 * dt; s.y += s.vy * dt;
+      if (s.y < R) { s.y = R; if (s.vy < -.9) hits.push(+t.toFixed(4)); s.vy *= -.55; s.vx *= .9; if (s.vy < .35) { s.vy = 0; s.down = true; } }
+    } else s.vx = Math.max(0, s.vx - .22 * dt);
+    if (s.vx > 0) rest = t;
+    s.x += s.vx * dt; s.turn += s.vx * dt / R;
+  }, s => [s.x, s.y, s.turn]);
+  if (rest + .1 < DURATION) contacts.ball = [[rest + .05, DURATION]];
+}
+
+function draw(t) {
+  const [x, y, turn] = ball(t), px = 620, X = v => W / 2 + v * px, Y = v => H * .72 - v * px;
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.fillStyle = '#c9c7c2'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#b3b0a9'; ctx.fillRect(0, Y(0), W, H);
+  const h = clamp(1 - (y - R) / 1.2);                       // shadow: small and dark near the ground
+  ctx.fillStyle = `rgba(40,36,30,${.12 + .4 * h * h})`;
+  ctx.beginPath(); ctx.ellipse(X(x), Y(0) + 4, R * px * lerp(1.5, .8, h), 14 * lerp(1.6, 1, h), 0, 0, 7); ctx.fill();
+  const g = ctx.createRadialGradient(X(x) - 28, Y(y) - 34, 4, X(x), Y(y), R * px);
+  g.addColorStop(0, '#f2efe8'); g.addColorStop(.6, '#8f8b84'); g.addColorStop(1, '#4c4944');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(X(x), Y(y), R * px, 0, 7); ctx.fill();
+  ctx.save(); ctx.translate(X(x), Y(y)); ctx.rotate(turn); ctx.strokeStyle = '#3a3733'; ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.arc(0, 0, R * px * .72, -.5, .5); ctx.stroke(); ctx.restore();
+}
+
+const probe = t => ({ ball: [...ball(t).slice(0, 2), 0] });
+// ================================================================== SCENE: to here
+
+/* The same three functions with three.js:
+   import * as THREE from 'three';
+   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+   renderer.setPixelRatio(DPR); renderer.setSize(W, H, false);
+   setup(): build the scene, await every texture and model, bake physics, renderer.compile(scene, camera)
+   draw(t): set every position from t, then renderer.render(scene, camera). Never use a Clock or a delta. */
+
+let failed = false;
+function showError(e) { failed = true; if (SHOOT) return; const d = document.createElement('div'); d.id = 'error';
+  d.textContent = e?.stack || e; document.body.append(d); }
+addEventListener('error', e => showError(e.error || e.message));
+addEventListener('unhandledrejection', e => showError(e.reason));
+
+window.studio = { width: W, height: H, fps: FPS, duration: DURATION, heroSize: HERO, hits, contacts,
+  ready: setup(), seek: draw, probe };
+
+// ------------------------------------------------------------------ live preview, never active while shooting
+if (!SHOOT) {
+  await studio.ready;
+  const bar = document.createElement('div'); bar.id = 'bar';
+  bar.innerHTML = `<span></span><input type="range" min="0" max="${Math.round(DURATION * FPS) - 1}" step="1">`;
+  document.body.append(bar);
+  const [label, slider] = bar.children, last = Math.round(DURATION * FPS) - 1, guides = document.getElementById('guides');
+  guides.style.borderWidth = `${H * .12}px ${W * .08}px ${H * .18}px`;     // rough zone that phone apps cover with buttons
+  let playing = !query.has('t'), t = clamp(+query.get('t') || 0, 0, last / FPS), before = null;
+  const fit = () => { const k = Math.min(innerWidth / W, (innerHeight - 56) / H);
+    stage.style.transform = `translate(${(innerWidth - W * k) / 2}px,0) scale(${k})`; };
+  const show = async () => { const f = Math.round(t * FPS); slider.value = f; label.textContent = `${t.toFixed(3)} s  f${f}`; await studio.seek(t); };
+  const go = f => { playing = false; t = clamp(f, 0, last) / FPS; show(); };
+  slider.oninput = () => go(+slider.value);
+  addEventListener('resize', fit); fit();
+  addEventListener('keydown', e => {
+    if (e.key === ' ') { e.preventDefault(); playing = !playing; before = null; }
+    if (e.key === 'ArrowRight') { e.preventDefault(); go(Math.round(t * FPS) + (e.shiftKey ? 10 : 1)); }
+    if (e.key === 'ArrowLeft') { e.preventDefault(); go(Math.round(t * FPS) - (e.shiftKey ? 10 : 1)); }
+    if (e.key === 'g') guides.style.display = guides.style.display === 'block' ? 'none' : 'block';
+  });
+  const tick = async now => { if (failed) return;
+    if (playing) { if (before !== null) t = (t + (now - before) / 1000) % DURATION; before = now; await show(); }
+    requestAnimationFrame(tick); };
+  await show(); requestAnimationFrame(tick);
+}
+</script>
+</html>
